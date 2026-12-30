@@ -52,6 +52,17 @@ button{cursor:pointer;touch-action:manipulation}
 .score b i{color:#B87900;font-style:normal}
 .areas{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .area{display:block;width:100%;padding:0;border:0;border-radius:22px;overflow:hidden;background:var(--card);text-align:left;transition:transform .16s}
+#areas .area{position:relative}
+.area:disabled{cursor:default}
+.area.locked .pic{filter:grayscale(1);opacity:.45}
+.area.locked .lbl{color:var(--soft)}
+.area .tag{position:absolute;top:12px;left:12px;background:var(--ink);color:#fff;border-radius:16px;padding:4px 14px;font:400 17px/24px var(--head)}
+.pickT{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0 26px}
+.pickT button{min-height:64px;padding:10px 18px;border:3px solid transparent;border-radius:18px;background:var(--card);font:400 20px/1.35 var(--head);text-align:left}
+.pickT button[aria-pressed=true]{border-color:var(--call);background:#E2F5EB}
+#free .wrap{max-width:720px}
+#free h1{font-size:clamp(27px,4.200vw,38px)}
+#free .btn{width:100%}
 .area:active{transform:scale(.98)}
 .area .pic{display:block;aspect-ratio:16/10;overflow:hidden}
 .area .pic svg{display:block;width:100%;height:100%}
@@ -231,6 +242,16 @@ button{cursor:pointer;touch-action:manipulation}
   </aside>
 </div></main>
 
+<main id="free" class="screen" hidden><div class="wrap">
+  <h1>무슨 이야기를 해 볼까?</h1>
+  <p class="note">지문 없이 바로 전화해요. 통화하다가 다른 이야기로 바꿔도 괜찮아요.</p>
+  <div class="pickT" id="fTopics"></div>
+  <label class="check"><input type="checkbox" id="useCam2" checked><span>내 얼굴 화면 켜기<br><span class="note">이 기기에만 보이고 어디에도 보내지 않아요.</span></span></label>
+  <button class="btn call big" id="fDial"></button>
+  <p class="err" id="fErr" role="alert"></p>
+  <button class="link" data-home>다른 곳 고르기</button>
+</div></main>
+
 <main id="call" class="screen" hidden>
   <div id="scene"></div>
   <div id="tutor" data-tutor></div>
@@ -338,17 +359,39 @@ const SCENES = {
   school: svg(`<rect width="400" height="260" fill="#F4E3BE"/><path d="M0 206h400v54H0z" fill="#B47C46"/><path d="M0 206h400v7H0z" fill="#8D5E33"/>
     <rect x="22" y="34" width="124" height="96" rx="4" fill="#8FD0F0" stroke="#fff" stroke-width="8"/><path d="M84 34v96M22 82h124" stroke="#fff" stroke-width="6"/><path d="M26 126q30-24 56-8v10H26z" fill="#5C8A54"/><circle cx="118" cy="58" r="11" fill="#F6B62E"/>
     <rect x="238" y="32" width="142" height="92" rx="4" fill="#2C6150" stroke="#8D5E33" stroke-width="8"/><path d="M260 60h58M260 78h84M260 96h40" stroke="#E7F2EA" stroke-width="5" stroke-linecap="round"/>
-    <path d="M36 176h104v9H36zM46 185v42M130 185v42" fill="#8D5E33" stroke="#8D5E33" stroke-width="7"/><rect x="52" y="164" width="46" height="12" fill="#E8593B"/><rect x="57" y="152" width="40" height="12" fill="#1C6E9C"/><path d="M296 160h50q12 0 12 14v46h-74v-46q0-14 12-14z" fill="#1C6E9C"/><path d="M306 160q14-24 30 0" fill="none" stroke="#17324A" stroke-width="6"/><rect x="298" y="188" width="46" height="24" rx="6" fill="#F6B62E"/>`)
+    <path d="M36 176h104v9H36zM46 185v42M130 185v42" fill="#8D5E33" stroke="#8D5E33" stroke-width="7"/><rect x="52" y="164" width="46" height="12" fill="#E8593B"/><rect x="57" y="152" width="40" height="12" fill="#1C6E9C"/><path d="M296 160h50q12 0 12 14v46h-74v-46q0-14 12-14z" fill="#1C6E9C"/><path d="M306 160q14-24 30 0" fill="none" stroke="#17324A" stroke-width="6"/><rect x="298" y="188" width="46" height="24" rx="6" fill="#F6B62E"/>`),
+  market: svg(`<rect width="400" height="260" fill="#F7D3DC"/><path d="M0 204h400v56H0z" fill="#8E3F63"/><path d="M0 204h400v8H0z" fill="#70304E"/>
+    <path d="M30 196V66M168 196V66M22 70h154" stroke="#17324A" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M16 196h28M154 196h28" stroke="#17324A" stroke-width="7" stroke-linecap="round"/>
+    <path d="M44 82l16-10 8 6 8-6 16 10 8 20-12 6-4-8v44H52v-44l-4 8-12-6z" fill="#1C6E9C"/><path d="M52 118h32v9H52z" fill="#fff"/>
+    <path d="M112 74h28l3 26 15 52H94l15-52z" fill="#F6B62E"/><path d="M109 98h34v7h-34z" fill="#E8593B"/>
+    <path d="M224 156h154v10H224zM240 166v40M362 166v40" fill="#fff" stroke="#fff" stroke-width="8"/><path d="M216 58h170v28q-10 13-21 0-11 13-22 0-10 13-21 0-11 13-21 0-11 13-22 0-10 13-21 0-11 13-21 0-11 13-21 0z" fill="#E8593B"/><path d="M237 58h22v28q-11 13-22 0zM280 58h21v28q-10 13-21 0zM322 58h21v28q-10 13-21 0z" fill="#fff"/>
+    <path d="M236 134h50q-2 22-25 22t-25-22z" fill="#1F7A6B"/><path d="M242 134q4-12 12-6 4-12 14-4 10-4 12 10z" fill="#F7E3C6"/><path d="M262 118l18-26M270 120l20-24" stroke="#5B3115" stroke-width="4" stroke-linecap="round"/>
+    <path d="M314 156v-22h44v22z" fill="#F2C9A0"/><path d="M310 134q2-16 26-16t26 16z" fill="#C2527C"/><circle cx="336" cy="113" r="6" fill="#C7372F"/>`),
+  stage: svg(`<rect width="400" height="260" fill="#4A2A6B"/><path d="M96 0h54l64 200H38zM250 0h54l58 200H186z" fill="#7A4FA3" opacity=".7"/><path d="M0 200h400v60H0z" fill="#B47C46"/><path d="M0 200h400v9H0z" fill="#8D5E33"/>
+    <path d="M0 0h56q6 110-22 200H0zM400 0h-56q-6 110 22 200h34z" fill="#C7372F"/><path d="M18 0q4 110-8 200M38 0q4 110-14 200M382 0q-4 110 8 200M362 0q-4 110 14 200" stroke="#8F231D" stroke-width="5" fill="none"/>
+    <path d="M0 0h400v24q-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0-20 18-40 0z" fill="#E8593B"/>
+    <path d="M78 128h96v62H78z" fill="#17324A"/><path d="M78 122l92-24 5 18-92 24z" fill="#fff"/><path d="M98 117l18-5 9 17-18 5zM136 107l18-5 9 17-18 5z" fill="#17324A"/><path d="M116 146l26 14-26 14z" fill="#F6B62E"/>
+    <path d="M256 118v72M234 194h44" stroke="#17324A" stroke-width="7" stroke-linecap="round"/><rect x="243" y="74" width="26" height="46" rx="13" fill="#D3DEE6"/><path d="M243 90h26M243 101h26" stroke="#7E93A3" stroke-width="4"/>
+    <g fill="#F6B62E"><path d="M306 92v-34l28-7v34" fill="none" stroke="#F6B62E" stroke-width="6"/><ellipse cx="299" cy="94" rx="10" ry="7"/><ellipse cx="327" cy="87" rx="10" ry="7"/><path d="M206 56l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z"/></g>`),
+  home: svg(`<rect width="400" height="260" fill="#BDE3F5"/><circle cx="56" cy="50" r="22" fill="#F6B62E"/><path d="M0 178q120-28 400-4v86H0z" fill="#6FAE5C"/><path d="M0 214q200-20 400 2v44H0z" fill="#5C9A4B"/>
+    <path d="M206 98h128v100H206z" fill="#FFF3DC"/><path d="M190 102l80-62 80 62z" fill="#C2492F"/><path d="M310 52h18v34l-18-14z" fill="#8D5E33"/><path d="M256 198v-46q14-14 28 0v46z" fill="#1C6E9C"/><circle cx="278" cy="176" r="3" fill="#F6B62E"/><path d="M218 118h26v26h-26zM298 118h26v26h-26z" fill="#8FD0F0" stroke="#fff" stroke-width="4"/>
+    <path d="M366 198v-50" stroke="#6B4A2C" stroke-width="9"/><circle cx="366" cy="130" r="30" fill="#3D7F45"/>
+    <g stroke-linecap="round" stroke-width="7"><path d="M66 196v24M80 196v24M130 196v24M144 196v24" stroke="#17324A"/><path d="M86 178l19-10 19 10" stroke="#F2C9A0" fill="none"/><path d="M60 178l-14-18M150 178l14-18" stroke="#F2C9A0"/></g>
+    <path d="M58 172q15-12 30 0v28H58z" fill="#E8593B"/><path d="M122 172q15-12 30 0v28h-30z" fill="#F6B62E"/><circle cx="73" cy="150" r="17" fill="#F2C9A0"/><circle cx="137" cy="150" r="17" fill="#F2C9A0"/><path d="M55 150q0-22 18-22t18 22q-8-10-18-10t-18 10z" fill="#3A2418"/><path d="M119 154q-4-26 18-26t18 26q-6-14-18-14t-18 14z" fill="#8A4B22"/><g fill="#17324A"><circle cx="67" cy="151" r="2.300"/><circle cx="79" cy="151" r="2.300"/><circle cx="131" cy="151" r="2.300"/><circle cx="143" cy="151" r="2.300"/></g><path d="M67 158q6 5 12 0M131 158q6 5 12 0" fill="none" stroke="#17324A" stroke-width="2.500" stroke-linecap="round"/>`),
+  free: svg(`<rect width="400" height="260" fill="#F6B08F"/><path d="M0 200q100-30 200-6t200-10v76H0z" fill="#C9583E"/><path d="M0 226q140-20 400 0v34H0z" fill="#A9432D"/>
+    <path d="M52 44h150q18 0 18 18v52q0 18-18 18h-84l-28 28v-28H52q-18 0-18-18V62q0-18 18-18z" fill="#fff"/><circle cx="92" cy="88" r="9" fill="#1C6E9C"/><circle cx="127" cy="88" r="9" fill="#1C6E9C"/><circle cx="162" cy="88" r="9" fill="#1C6E9C"/>
+    <path d="M238 96h112q18 0 18 18v44q0 18-18 18h-10v26l-26-26h-76q-18 0-18-18v-44q0-18 18-18z" fill="#17324A"/><path d="M294 158l-19-19c-12-14 8-28 19-13 11-15 31-1 19 13z" fill="#F6B62E"/>
+    <g fill="#FFE3D3"><circle cx="262" cy="42" r="6"/><circle cx="300" cy="62" r="4"/><circle cx="352" cy="38" r="7"/><circle cx="20" cy="172" r="5"/><circle cx="180" cy="170" r="5"/></g>`)
 };
-const SCENE_ORDER = Object.keys(SCENES);
-const sceneOf = (a, i) => SCENES[a.scene] || SCENES[SCENE_ORDER[(i || 0) % 6]];
+const SCENE_ORDER = Object.keys(SCENES).filter(k => k !== 'free');
+const sceneOf = (a, i) => SCENES[a.scene] || SCENES[SCENE_ORDER[(i || 0) % SCENE_ORDER.length]];
 const STAR = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z" fill="${on ? '#F6B62E' : '#D3DEE6'}"/></svg>`;
 const PHONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 2.5l3 .7 1.3 4.6-2.2 1.9a13 13 0 005.6 5.6l1.9-2.2 4.6 1.3.7 3c.2 2-1.3 3.9-3.3 3.9C10 21.300 2.700 14 2.700 5.800c0-2 1.900-3.500 3.900-3.300z"/></svg>`;
 document.querySelectorAll('[data-tutor]').forEach(n => { n.innerHTML = TUTOR; });
 
 /* ───────── 공통 ───────── */
 let cfg = store.get('cfg'), demo = false, home = null, sess = null;
-const SCREENS = ['setup', 'home', 'wait', 'passage', 'call', 'report'];
+const SCREENS = ['setup', 'home', 'wait', 'passage', 'free', 'call', 'report'];
 function show(id){
   SCREENS.forEach(s => { $(s).hidden = s !== id; });
   hush(); scrollTo(0, 0);
@@ -424,12 +467,15 @@ function drawHome(){
     : home.callsLeft ? `오늘 ${home.callsLeft}번 더 전화할 수 있어요.` : '오늘 통화는 모두 했어요. 내일 또 만나요!';
   $('copyLink').hidden = demo;
   $('pendingBar').hidden = demo || !store.get('pending');
-  $('areas').replaceChildren(...home.areas.map((a, i) => {
+  const card = (a, i, go) => {
     const pic = el('span', { className: 'pic', innerHTML: sceneOf(a, i) });
-    const b = el('button', { className: 'area', disabled: !home.callsLeft }, pic, el('span', { className: 'lbl', textContent: a.name }));
-    b.onclick = () => pick(a, i);
-    return b;
-  }));
+    const b = el('button', { className: 'area' + (a.lock ? ' locked' : ''), disabled: !home.callsLeft || !!a.lock }, pic, el('span', { className: 'lbl', textContent: a.name }));
+    if (a.lock) b.append(el('span', { className: 'tag', textContent: a.lock === 'done' ? '이번 주에 했어요' : '다음 주에 골라요' }));
+    b.onclick = go; return b;
+  };
+  $('areas').replaceChildren(...home.areas.map((a, i) => card(a, i, () => pick(a, i))),
+    ...(home.free ? [card({ ...home.free, scene: 'free' }, 0, openFree)] : []));
+  if (home.opens && home.callsLeft && home.areas.some(a => a.lock)) $('leftNote').textContent += ` 잠긴 주제는 ${home.opens}에 다시 열려요.`;
   show('home');
 }
 $('pendingBtn').onclick = () => { const p = store.get('pending'); if (p) { sess = p; analyze(); } };
@@ -442,6 +488,23 @@ function pick(area, i){
     drawPassage();
   });
 }
+let freeTopic = 0;
+function openFree(){
+  freeTopic = 0; $('fErr').textContent = ''; $('fDial').innerHTML = PHONE + '전화 걸기'; $('fDial').disabled = false;
+  $('fTopics').replaceChildren(...home.free.topics.map((t, i) => {
+    const b = el('button', { type: 'button', textContent: t }); press(b, i === 0);
+    b.onclick = () => { freeTopic = i; [...$('fTopics').children].forEach((x, k) => press(x, k === i)); };
+    return b;
+  }));
+  show('free');
+}
+$('fDial').onclick = async () => {
+  $('fDial').disabled = true; $('fErr').textContent = '';
+  try {
+    const p = await api('free', { topic: freeTopic });
+    sess = { ...p, scene: 0, log: [], talkSec: 0, readSec: 0 }; $('useCam').checked = $('useCam2').checked; openCall();
+  } catch (e) { $('fErr').textContent = e.message; $('fDial').disabled = false; }
+};
 function markWords(line, words){
   const list = words.map(w => w.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean);
   if (!list.length) return [line];
@@ -493,7 +556,8 @@ function openCall(){
   $('peekTitle').textContent = sess.title;
   $('peekLines').replaceChildren(...sess.lines.map(t => el('li', { textContent: t })));
   $('cap').hidden = $('lost').hidden = $('bGo').hidden = true; $('cap').textContent = '';
-  const wide = innerWidth >= 900; $('peek').hidden = !wide; // 넓은 화면에서는 지문을 펼쳐 둡니다.
+  $('bPeek').hidden = !!sess.free;
+  const wide = innerWidth >= 900 && !sess.free; $('peek').hidden = !wide; // 넓은 화면에서는 지문을 펼쳐 둡니다.
   [$('bCap'), $('bMute')].forEach(b => press(b, false)); press($('bPeek'), wide); $('bMute').textContent = '마이크 끄기';
   show('call'); dialNow();
 }
@@ -708,7 +772,7 @@ $('bGo').onclick = () => line?.go();
 $('bMute').onclick = e => { if (!line) return; const on = !line.muted; line.mute(on); press(e.currentTarget, on); e.currentTarget.textContent = on ? '마이크 켜기' : '마이크 끄기'; };
 $('bEnd').onclick = () => {
   if (line && line.t0 && !line.dead) return line.finish();
-  line?.close(); line = null; sess.log.length ? endCall() : drawPassage();
+  line?.close(); line = null; sess.log.length ? endCall() : sess.free ? openFree() : drawPassage();
 };
 $('bRedial').onclick = dialNow;
 $('bLostEnd').onclick = endCall;
@@ -787,7 +851,7 @@ function drawReport(r){
 
 /* ───────── 둘러보기(예시) ───────── */
 const DEMO = {
-  areas: [['과학과 발명', 'lab'], ['동물과 자연', 'savanna'], ['역사와 세계 문화', 'castle'], ['스포츠와 게임', 'stadium'], ['우주와 상상 이야기', 'space'], ['학교와 일상', 'school']].map(([name, scene]) => ({ name, scene })),
+  areas: [['과학과 발명', 'lab'], ['동물과 자연', 'savanna'], ['역사와 세계 문화', 'castle'], ['스포츠와 게임', 'stadium'], ['우주와 상상 이야기', 'space'], ['학교와 일상', 'school'], ['패션과 음식', 'market'], ['엔터테인먼트', 'stage']].map(([name, scene]) => ({ name, scene, lock: scene === 'stadium' ? 'done' : '' })),
   passage: {
     title: 'The Animal That Holds Hands', titleKo: '손을 잡는 동물',
     lines: ['Sea otters spend most of their lives in the cold ocean.', 'They eat, rest, and even sleep while floating on their backs.', 'But the ocean is always moving, so sleeping there can be tricky.', 'A sleeping otter could drift far away from its group.', 'To stay in one place, many otters use a plant called kelp.', 'Kelp is a giant seaweed that grows up from the ocean floor.', 'An otter rolls over until the long kelp wraps around its body.', 'The kelp works like a seat belt and keeps the otter safe.', 'Sometimes two otters have also been seen holding paws as they float.', 'Otters do not have thick fat like whales or seals do.', 'Instead, they have the thickest fur of any animal on Earth.', 'They clean it for hours each day to keep cold water out.', 'Otters are also smart, and they use rocks as tools.', 'They hit hard shells against a rock until the shells crack open.', 'A small animal can solve big problems in very clever ways.'],
@@ -821,8 +885,10 @@ const DEMO = {
 };
 async function demoApi(a){
   await sleep(a === 'home' || a === 'review' ? 60 : 900);
-  if (a === 'home') return { areas: DEMO.areas, minutes: 10, week: { calls: 2, stars: 5 }, total: {}, callsLeft: 3 };
+  if (a === 'home') return { areas: DEMO.areas, minutes: 10, week: { calls: 2, stars: 5 }, total: {}, callsLeft: 3, opens: '다음 주 월요일',
+    free: { name: '프리토킹', lock: '', topics: ['Milo와 아무 이야기나', '오늘 있었던 일', '요즘 푹 빠진 것', '먹고 싶은 음식', '주말과 방학 계획', '만약에 …라면?'] } };
   if (a === 'passage') return { sessionId: 'demo', area: DEMO.areas[1], ...DEMO.passage };
+  if (a === 'free') return { sessionId: 'demo', area: { scene: 'free' }, free: true, title: '', lines: [], words: [] };
   if (a === 'analyze') return DEMO.report;
   return { stars: 2 };
 }
